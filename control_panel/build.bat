@@ -10,12 +10,12 @@ set SOURCE_DIR=%~dp0
 set SRC_FILE=%SOURCE_DIR%control_panel.cpp
 set OUT_EXE=%SOURCE_DIR%control_panel.exe
 
-:: 1. Cek apakah MSVC (cl.exe) tersedia
+rem 1. Cek apakah MSVC (cl.exe) tersedia
 where cl.exe >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo [OK] Ditemukan compiler MSVC (cl.exe).
     echo Mengompilasi control_panel.cpp...
-    cl.exe /nologo /O2 /EHsc /W3 /D_UNICODE /DUNICODE "%SRC_FILE%" /Fe:"%OUT_EXE%" /link user32.lib gdi32.lib comctl32.lib /SUBSYSTEM:WINDOWS
+    cl.exe /nologo /O2 /EHsc /W3 /D_UNICODE /DUNICODE "%SRC_FILE%" /Fe:"%OUT_EXE%" /link user32.lib gdi32.lib comctl32.lib dwmapi.lib uxtheme.lib /SUBSYSTEM:WINDOWS
     if %ERRORLEVEL% equ 0 (
         echo.
         echo [SUKSES] Binary berhasil dibuat: %OUT_EXE%
@@ -27,12 +27,12 @@ if %ERRORLEVEL% equ 0 (
     )
 )
 
-:: 2. Cek apakah MinGW (g++.exe) tersedia
+rem 2. Cek apakah MinGW (g++.exe) tersedia
 where g++.exe >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo [OK] Ditemukan compiler MinGW (g++.exe).
     echo Mengompilasi control_panel.cpp...
-    g++.exe -O2 -municode -mwindows "%SRC_FILE%" -o "%OUT_EXE%" -lcomctl32 -lgdi32 -luser32
+    g++.exe -O2 -municode -mwindows "%SRC_FILE%" -o "%OUT_EXE%" -lcomctl32 -lgdi32 -luser32 -ldwmapi -luxtheme
     if %ERRORLEVEL% equ 0 (
         echo.
         echo [SUKSES] Binary berhasil dibuat: %OUT_EXE%
@@ -43,7 +43,7 @@ if %ERRORLEVEL% equ 0 (
     )
 )
 
-:: 3. Cek apakah Clang (clang++.exe) tersedia
+rem 3. Cek apakah Clang (clang++.exe) tersedia
 where clang++.exe >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo [OK] Ditemukan compiler Clang (clang++.exe).

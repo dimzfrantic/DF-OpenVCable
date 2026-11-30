@@ -33,11 +33,7 @@ CABLE_NAMES = [
 ]
 
 SAMPLE_RATES = [
-    "48000 Hz (Default)",
-    "44100 Hz (CD Audio)",
-    "88200 Hz",
-    "96000 Hz (Hi-Res)",
-    "192000 Hz (Studio Master)"
+    "48000 Hz (Fixed 24-bit PCM)"
 ]
 
 BUFFER_DURATIONS = [

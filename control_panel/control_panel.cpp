@@ -38,7 +38,7 @@ bool g_bEnableDirty = false;
 // sempat di-Apply.
 bool g_bConfigDirty = false;
 
-const ULONG g_SampleRates[] = { 44100, 48000, 96000, 192000 };
+const ULONG g_SampleRates[] = { 48000 };
 const ULONG g_BufferSizes[] = { 50, 100, 250, 500, 1000 };
 
 // Cari index sebuah nilai di array pilihan combobox (-1 kalau tidak ada, mis. nilai
@@ -66,20 +66,17 @@ void UpdateCableUI(HWND hWnd) {
         BOOL bCheckedNow = (SendMessage(g_hChkEnable, BM_GETCHECK, 0, 0) == BST_CHECKED);
         SetWindowText(g_hChkEnable, bCheckedNow ? L"Cable Enabled (Active)" : L"Cable Disabled (Muted)");
 
-        // Sinkronkan combobox dengan state driver. Ini yang membuat panel menampilkan
-        // nilai yang benar-benar tersimpan di driver saat dibuka/dipindah kabel,
-        // bukan default hardcoded di WM_CREATE. Dilewati kalau user sedang mengubah
-        // dan belum Apply.
+        // Sinkronkan combobox dengan state driver. Sample rate dikunci 48 kHz (bit-perfect loopback),
+        // buffer duration mengikuti yang tersimpan di driver.
         if (!g_bConfigDirty) {
-            int rateIdx = IndexOfValue(g_SampleRates, 4, pCable->SampleRate);
-            if (rateIdx >= 0) SendMessage(g_hComboRate, CB_SETCURSEL, rateIdx, 0);
+            SendMessage(g_hComboRate, CB_SETCURSEL, 0, 0);
             int bufIdx = IndexOfValue(g_BufferSizes, 5, pCable->BufferDurationMs);
             if (bufIdx >= 0) SendMessage(g_hComboBuffer, CB_SETCURSEL, bufIdx, 0);
         }
 
         // Update Status
         WCHAR szStatus[128];
-        swprintf_s(szStatus, L"State: %s  |  Sample Rate: %u Hz  |  Buffer: %u ms (%u KB)",
+        swprintf_s(szStatus, L"State: %s  |  Sample Rate: %u Hz (Fixed 24-bit PCM)  |  Buffer: %u ms (%u KB)",
             pCable->IsEnabled ? L"Active" : L"Disabled",
             pCable->SampleRate, pCable->BufferDurationMs, pCable->BufferSizeBytes / 1024);
         SetWindowText(g_hLblStatus, szStatus);
@@ -107,13 +104,12 @@ void UpdateCableUI(HWND hWnd) {
 void ApplySettings(HWND hWnd) {
     if (g_hDevice == INVALID_HANDLE_VALUE) return;
 
-    int rateIdx = (int)SendMessage(g_hComboRate, CB_GETCURSEL, 0, 0);
     int bufIdx = (int)SendMessage(g_hComboBuffer, CB_GETCURSEL, 0, 0);
     BOOL isChecked = (SendMessage(g_hChkEnable, BM_GETCHECK, 0, 0) == BST_CHECKED);
 
     MCVAD_SET_CONFIG_REQ req;
     req.CableIndex = g_CurrentCable;
-    req.SampleRate = (rateIdx >= 0 && rateIdx < 4) ? g_SampleRates[rateIdx] : 0;
+    req.SampleRate = 48000; // Fixed 48000 Hz (Bit-perfect 24-bit PCM)
     req.BufferDurationMs = (bufIdx >= 0 && bufIdx < 5) ? g_BufferSizes[bufIdx] : 0;
     req.EnableState = isChecked ? 1 : 0;
 
@@ -178,14 +174,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             25, 105, 90, 20, hWnd, NULL, ((LPCREATESTRUCT)lParam)->hInstance, NULL);
         SendMessage(hLblRate, WM_SETFONT, (WPARAM)hFont, TRUE);
 
-        g_hComboRate = CreateWindow(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST,
-            120, 102, 110, 120, hWnd, (HMENU)ID_COMBO_RATE, ((LPCREATESTRUCT)lParam)->hInstance, NULL);
+        g_hComboRate = CreateWindow(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_DISABLED,
+            120, 102, 120, 120, hWnd, (HMENU)ID_COMBO_RATE, ((LPCREATESTRUCT)lParam)->hInstance, NULL);
         SendMessage(g_hComboRate, WM_SETFONT, (WPARAM)hFont, TRUE);
-        SendMessage(g_hComboRate, CB_ADDSTRING, 0, (LPARAM)L"44100 Hz");
-        SendMessage(g_hComboRate, CB_ADDSTRING, 0, (LPARAM)L"48000 Hz");
-        SendMessage(g_hComboRate, CB_ADDSTRING, 0, (LPARAM)L"96000 Hz");
-        SendMessage(g_hComboRate, CB_ADDSTRING, 0, (LPARAM)L"192000 Hz");
-        SendMessage(g_hComboRate, CB_SETCURSEL, 1, 0);
+        SendMessage(g_hComboRate, CB_ADDSTRING, 0, (LPARAM)L"48000 Hz (Fixed)");
+        SendMessage(g_hComboRate, CB_SETCURSEL, 0, 0);
+        EnableWindow(g_hComboRate, FALSE);
 
         // Label & Combo Buffer Size
         HWND hLblBuffer = CreateWindow(L"STATIC", L"Buffer Duration:", WS_CHILD | WS_VISIBLE,
